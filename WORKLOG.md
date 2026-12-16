@@ -1131,3 +1131,18 @@ Verification:
 ## 2026-12-16 Score state dropdown
 - Replaced the Score credit-profile State text field with a required dropdown using the existing 36-state/UT directory. Submitted values remain state names.
 - Reused desktop and mobile field sizing/focus styles for the select; no unrelated screens changed.
+
+## Production deployment result - 2026-12-16
+- Source commit a2593950936e28b411a15b9100ecdb33be8638dd, deployed from clean main equal to origin/main.
+- Vercel deployment dpl_38iTsb8KeR5XUnaLRs5JJoSMMnQf READY. https://score.credittrust.in returns 200 with the new Score journey.
+- Public price returns INR 99. New-session status returns new. Protected download/admin pricing return 401. Production dashboard-preview returns 404. Legal page, admin pricing page, partner login and Hub returned 200 (reachability checks, not complete regression tests).
+- Live OTP request through the customer UI was accepted and the page advanced to OTP entry. User receipt/verification not yet confirmed for this request.
+- Invalid OTP inputs return 400; cross-origin send 403; unsigned webhook and unauthenticated order/generate requests 401.
+- No real payment or live bureau request was performed. Cashfree checkout/allowlisting, webhook delivery, paid report generation and actual PDF download still need owner acceptance testing.
+
+## 2026-12-16 Score post-payment and report layout fixes
+- Measure rendered credit-account rows and create continuation pages before the reserved note/footer. Keep full wrapped lender names, all rows, history links, and updated page numbers.
+- Cashfree return shows payment verification then confirmed-payment/report preparation, with an explicit Go to Dashboard action; pending generation polls only the owned request.
+- Add same-origin POST logout clearing Score viewer and mobile-verification cookies, with desktop/mobile dashboard action. Fresh tabs require OTP again; saved reports remain available after verification.
+- Tests: 13 route checks and security checks passed with no external requests. Synthetic 0/41/90-account PDF render tests preserve every row without note/footer overlap, including long lender names.
+- Final build and type-check passed. Removed the extra dashboard score-band caption as requested; logout endpoint and no-auto-redirect checks passed.

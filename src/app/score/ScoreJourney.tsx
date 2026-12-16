@@ -23,7 +23,7 @@ import styles from './journey.module.css';
 import { STATE_CODE_BY_NAME } from '@/lib/bureau/state-codes';
 import { addPreviewReport, readPreviewReports } from './dashboard-preview/preview-store';
 
-type Stage = 'start' | 'otp' | 'details' | 'payment';
+type Stage = 'start' | 'otp' | 'details' | 'payment' | 'confirmation';
 type Details = {
   pan: string;
   dob: string;
@@ -123,8 +123,10 @@ export default function ScoreJourney() {
   const [paymentSessionId, setPaymentSessionId] = useState('');
   const [paymentMode, setPaymentMode] = useState('production');
   const [busy, setBusy] = useState(false);
-  const stepNumber = stage === 'details' ? 2 : stage === 'payment' ? 3 : 1;
-  const current = copy[stage];
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+  const [reportReady, setReportReady] = useState(false);
+  const stepNumber = stage === 'details' ? 2 : (stage === 'payment' || stage === 'confirmation') ? 3 : 1;
+  const current = copy[stage === 'confirmation' ? 'payment' : stage];
   const StoryIcon = current.icon;
 
   useEffect(() => {
@@ -144,6 +146,10 @@ export default function ScoreJourney() {
   }, []);
 
   useEffect(() => {
+    if (!sessionStorage.getItem('ct_score_tab_verified')) {
+      void fetch('/api/score/logout', { method: 'POST' });
+      return;
+    }
     const params = new URLSearchParams(window.location.search);
     const returnedRequest = params.get('request_id');
     const returnedOrder = params.get('order_id');
@@ -175,6 +181,8 @@ export default function ScoreJourney() {
 
   function finishOrder(targetRequest: string, targetOrder: string) {
     setBusy(true);
+    setError('');
+    setStage('confirmation');
     (async () => {
       const verified = await fetch('/api/score/verify-payment', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -182,14 +190,22 @@ export default function ScoreJourney() {
       });
       const result = await verified.json();
       if (!verified.ok || !result.paid) throw new Error(result.error || 'Payment is not yet confirmed. Please check again.');
+      setPaymentConfirmed(true);
       const generated = await fetch('/api/score/generate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ request_id: targetRequest }),
       });
       const report = await generated.json();
       if (!generated.ok) throw new Error(report.error || 'Report processing is not complete. Contact support; do not pay again.');
-      if (report.ready) window.location.replace('/score/dashboard');
-      else throw new Error('Report is processing. Please refresh this page shortly; do not pay again.');
+      if (report.ready) { setReportReady(true); return; }
+      for (let attempt = 0; attempt < 30; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        const response = await fetch('/api/score/status?request_id=' + encodeURIComponent(targetRequest), { cache: 'no-store' });
+        const status = await response.json();
+        if (response.ok && status.status === 'generated') { setReportReady(true); return; }
+        if (response.ok && !['paid', 'generating'].includes(status.status)) break;
+      }
+      throw new Error('Payment received. Your report is still being prepared or needs review. Check again shortly; do not pay again.');
     })().catch((cause) => setError(cause instanceof Error ? cause.message : 'Unable to verify payment.'))
       .finally(() => setBusy(false));
   }
@@ -265,6 +281,7 @@ export default function ScoreJourney() {
         });
         const result = await response.json();
         if (!response.ok || !result.verified) throw new Error(result.error || 'OTP verification failed.');
+        sessionStorage.setItem('ct_score_tab_verified', '1');
         const statusResponse = await fetch('/api/score/status', { cache: 'no-store' });
         if (!statusResponse.ok) throw new Error('Unable to check saved reports. Please reload before continuing.');
         const saved = await statusResponse.json();
@@ -880,6 +897,19 @@ export default function ScoreJourney() {
               </form>
             )}
 
+            {stage === 'confirmation' && (
+              <div className={styles.form} aria-live="polite">
+                <BadgeCheck size={52} color={paymentConfirmed ? '#278763' : '#712c7b'} />
+                <div className={styles.formIntro}>
+                  <h2 id="form-title">{paymentConfirmed ? 'Payment successful!' : 'Confirming your payment'}</h2>
+                  <span>{paymentConfirmed ? (reportReady ? 'Your credit report is ready. Explore your insights in your dashboard.' : 'Your payment is confirmed. We are preparing your credit report. You do not need to pay again.') : 'Please wait while we securely check your payment with Cashfree.'}</span>
+                </div>
+                {error && <p className={styles.error} role="alert">{error}</p>}
+                {reportReady ? <button className={styles.primary} type="button" onClick={() => window.location.assign('/score/dashboard?request_id=' + encodeURIComponent(requestId))}>Go to Dashboard <ArrowRight size={18} /></button>
+                  : <button className={styles.primary} type="button" disabled={busy} onClick={() => finishOrder(requestId, orderId)}>{busy ? (paymentConfirmed ? 'Preparing your report...' : 'Checking payment...') : 'Check status again'}</button>}
+                {!paymentConfirmed && !busy && <button className={styles.back} type="button" onClick={() => goTo('payment')}>Back to payment</button>}
+              </div>
+            )}
             {stage === 'payment' && (
               <div key="payment" className={styles.form}>
                 <div className={styles.formIntro}>

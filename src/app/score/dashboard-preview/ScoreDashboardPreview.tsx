@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, ChevronDown,
   CreditCard, Download, FileText, Headphones, Home, Info, Layers3,
-  Search, ShieldCheck, Target, TrendingUp, UserRound, Wallet,
+  LogOut, Search, ShieldCheck, Target, TrendingUp, UserRound, Wallet,
 } from 'lucide-react';
 import type { DashboardReport } from './report-data';
 import { PreviewReport, readPreviewReports } from './preview-store';
@@ -48,6 +48,24 @@ function PanelTitle({ icon: Icon, title, sub }: { icon: typeof FileText; title: 
 }
 
 export default function ScoreDashboardPreview({ report, live = false, history, requestId = '' }: { report: DashboardReport; live?: boolean; history?: PreviewReport[]; requestId?: string }) {
+  const [tabAuthorized, setTabAuthorized] = useState(!live);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  async function logout() {
+    setLoggingOut(true);
+    setLogoutError('');
+    try {
+      if (live) {
+        const response = await fetch('/api/score/logout', { method: 'POST' });
+        if (!response.ok) throw new Error('Logout failed. Please try again.');
+      }
+      sessionStorage.removeItem('ct_score_tab_verified');
+      window.location.replace('/score');
+    } catch {
+      setLogoutError('Logout failed. Please try again.');
+      setLoggingOut(false);
+    }
+  }
   const [tab, setTab] = useState<Tab>('overview');
   const [reports, setReports] = useState<PreviewReport[]>([]);
   const [filter, setFilter] = useState<AccountFilter>('all');
@@ -55,6 +73,11 @@ export default function ScoreDashboardPreview({ report, live = false, history, r
   const [selectedAccount, setSelectedAccount] = useState(report.accounts[0]?.id || '');
   const accountDetailRef = useRef<HTMLElement>(null);
   const [completed, setCompleted] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (live && !sessionStorage.getItem('ct_score_tab_verified')) void logout();
+    else setTabAuthorized(true);
+  }, [live]);
 
   useEffect(() => setReports(live ? history || [] : readPreviewReports()), [live, history]);
 
@@ -91,6 +114,8 @@ export default function ScoreDashboardPreview({ report, live = false, history, r
   const latestLocal = reports[0];
   const firstName = report.name.split(/\s+/)[0];
 
+  if (!tabAuthorized) return <main aria-live="polite">Returning to sign in...</main>;
+
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar} aria-label="Customer navigation">
@@ -109,17 +134,17 @@ export default function ScoreDashboardPreview({ report, live = false, history, r
         <header className={styles.header}>
           <a className={styles.mobileLogo} href="/score" aria-label="CreditTrust score home"><Image src="/assets/brand-preview/credittrust-loop-gradient-concept.png" alt="CreditTrust" width={2172} height={724} priority /></a>
           <div className={styles.headerGreeting}><strong>Hi, {firstName}</strong><span><CalendarDays size={14} /> Report dated {displayDate(report.reportDate)}</span></div>
-          <span className={styles.profile}><UserRound size={18} /><span>{report.name}</span></span>
+          <button className={styles.logout} type="button" disabled={loggingOut} onClick={logout}><LogOut size={16} />{loggingOut ? 'Logging out...' : 'Logout'}</button><span className={styles.profile}><UserRound size={18} /><span>{report.name}</span></span>
         </header>
 
         <div className={styles.scrollArea}>
-          <div className={styles.content}>
+          <div className={styles.content}>{logoutError && <p role="alert">{logoutError}</p>}
             {!live && <div className={styles.sampleBanner}><Info size={15} /> Local test using your saved bureau response. No new bureau call or payment was made.</div>}
 
             {tab === 'overview' && <>
               <section className={styles.hero} aria-labelledby="overview-title">
                 <div><p className={styles.eyebrow}>YOUR CREDIT PICTURE</p><h1 id="overview-title">Your credit picture, made clear.</h1><p>Reported credit facts and separate CreditTrust suggestions in one place.</p><span className={styles.heroDate}><CalendarDays size={15} /> Score dated {displayDate(report.scoreDate)}</span></div>
-                <div className={styles.scoreArea}><span>Bureau score</span><div className={styles.gauge}><strong>{report.score ?? '—'}</strong><small>/ 900</small></div><span className={styles.scoreBand}>{scoreBand(report.score)} <small>CreditTrust display band</small></span></div>
+                <div className={styles.scoreArea}><span>Bureau score</span><div className={styles.gauge}><strong>{report.score ?? '—'}</strong><small>/ 900</small></div><span className={styles.scoreBand}>{scoreBand(report.score)}</span></div>
                 <div className={styles.heroTools}><span><CheckCircle2 size={15} /> {live ? 'Saved credit report' : 'Saved JSON test'}</span>{live ? <a href={`/api/score/download?request_id=${encodeURIComponent(requestId)}`}><Download size={16} /> Download PDF</a> : <button type="button" disabled title="PDF needs live report integration"><Download size={16} /> Download PDF</button>}{!live && <small>No PDF is generated in this local test.</small>}</div>
               </section>
               <div className={styles.metrics}>

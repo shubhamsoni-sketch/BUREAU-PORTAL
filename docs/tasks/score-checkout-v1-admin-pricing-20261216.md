@@ -28,3 +28,16 @@ Score customer journey, isolated OTP/payment/report storage, approved PDF render
 Disable SCORE_CHECKOUT_ENABLED to stop new orders. Do not delete payment/report records, automatically repeat unknown bureau outcomes, or ask a paid customer to pay again. Existing host/domain routing is unchanged except the new Score host root rewrite.
 
 Local production build and subsequent TypeScript check passed on 2026-12-16 before release. Test suites passed; live gateway/provider acceptance is still pending.
+
+## Production deployment result - 2026-12-16
+- Source commit a2593950936e28b411a15b9100ecdb33be8638dd, deployed from clean main equal to origin/main.
+- Vercel deployment dpl_38iTsb8KeR5XUnaLRs5JJoSMMnQf READY. https://score.credittrust.in returns 200 with the new Score journey.
+- Public price returns INR 99. New-session status returns new. Protected download/admin pricing return 401. Production dashboard-preview returns 404. Legal page, admin pricing page, partner login and Hub returned 200 (reachability checks, not complete regression tests).
+- Live OTP request through the customer UI was accepted and the page advanced to OTP entry. User receipt/verification not yet confirmed for this request.
+- Invalid OTP inputs return 400; cross-origin send 403; unsigned webhook and unauthenticated order/generate requests 401.
+- No real payment or live bureau request was performed. Cashfree checkout/allowlisting, webhook delivery, paid report generation and actual PDF download still need owner acceptance testing.
+
+### Post-release fixes
+- Dynamic measured PDF account pagination with reserved note/footer and full lender text.
+- Explicit payment-success screen and dashboard CTA, scoped report-status polling.
+- Dashboard logout and fresh-tab OTP entry; saved-report entitlement unchanged.
