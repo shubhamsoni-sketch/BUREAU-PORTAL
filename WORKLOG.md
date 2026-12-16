@@ -1146,3 +1146,4 @@ Verification:
 - Add same-origin POST logout clearing Score viewer and mobile-verification cookies, with desktop/mobile dashboard action. Fresh tabs require OTP again; saved reports remain available after verification.
 - Tests: 13 route checks and security checks passed with no external requests. Synthetic 0/41/90-account PDF render tests preserve every row without note/footer overlap, including long lender names.
 - Final build and type-check passed. Removed the extra dashboard score-band caption as requested; logout endpoint and no-auto-redirect checks passed.
+- 2026-12-16: Score-only favicon uses the exact existing purple/gold CreditTrust logo mark in a square SVG viewport; unrelated portal icons unchanged. Type-check passed.
