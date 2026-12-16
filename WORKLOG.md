@@ -2,6 +2,35 @@
 
 Keep this file updated for meaningful changes. Add newest entries at the top.
 
+## 2026-12-16 - Score production release preparation
+
+- Added separate Smartping SMS OTP send/verify routes, HMAC-only challenges, one-time consumption, cooldown/attempt limits and stable verified-mobile identities. Production cannot use demo OTP or skip payment.
+- Applied score_sms_otp migration 20261216133443. SQL assertions covered wrong/expired/consumed codes, cooldown and cross-session identity reuse inside a rolled-back transaction; no test records remain.
+- Added signed Cashfree webhook reconciliation with authoritative amount/currency/customer checks and no status downgrade on duplicate events. Order notify URL points to the Score webhook. Browser return still verifies payment before generating the report.
+- Fixed fresh-report navigation and added State/UT selection with existing responsive sizing. State remains required by the journey submission checks (not hidden-step browser validation).
+- Included Chromium binaries and logo in Score/admin PDF route tracing. Other PDF behavior preserved.
+- Smartping, Score signing secrets and Score-specific public URL/feature flags configured for the next production deployment. Existing gateway/CIBIL credentials retained; no unrelated DNS records changed.
+- Mock route tests and security tests pass. Live payment, bureau pull and end-to-end SMS verification remain owner acceptance checks after deployment.
+## 2026-12-16 - Score route integration tests
+
+- Added scripts/test-score-flow.cjs, executing actual TypeScript route handlers with an in-memory database and mocked Cashfree, bureau and PDF dependencies. Network calls are blocked.
+- Covered admin auth/price validation, price changes, mobile-verification gate, repeat order rejection, payment amount mismatch/pending/paid states, report session checks, saved report reuse and private owner-only PDF download.
+- These are mocked route checks, not browser UI, real PDF rendering, production DB integration or Cashfree sandbox verification. No production price/data or checkout flags changed.
+
+## 2026-12-16 - Score database migrations applied
+
+- Applied score_service_settings (20261216095521) and score_report_flow (20261216095523) to project qoseffoyxasnqqdrcesb; aligned local migration filenames with remote history.
+- Verified default INR 99 pricing, all three tables, indexes, awaiting_verification status and nullable mobile_verified_at. RLS enabled; anon/authenticated direct access denied; service_role read/write granted.
+- Request/payment tables remain empty. No existing B2C/API Hub tables, checkout flags, payment transactions or bureau calls changed. Application deploy and end-to-end tests remain pending.
+
+## 2026-12-16 - Score release integration (local, not deployed)
+
+- Isolated Score Cashfree credentials from the existing B2C payment flow so adding Score production keys cannot activate the older checkout.
+- Integrated the isolated Score journey, admin price, payments and report records into a clean `origin/main`-based worktree; left unrelated production modules unchanged.
+- Replaced the truncated Score PDF download with the approved full-account report renderer for both customer and admin downloads.
+- Kept local demo OTP `123456` for UI review. New requests remain `awaiting_verification`; checkout and report generation require a server-recorded mobile verification, so demo OTP cannot authorize a live charge or bureau pull.
+- Build and type-check passed. No migration, live payment, live bureau request, push or production deploy was performed. Separate OTP integration and target Vercel team access remain release blockers.
+
 ## 2026-11-25 - Detailed Consumer CIR layout for oversized saved reports
 
 - Updated the large-report PDF fallback to follow the existing Consumer CIR section hierarchy, yellow heading and blue section details.
@@ -1098,3 +1127,7 @@ Verification:
 - Set the approved Binta production certificate SHA-256 in the exact Bureau Portal Vercel Production environment and explicitly set the global production switch to false. Deployed unchanged `main` as `dpl_GVLQFqHyJbtxgSSMAGWCWztvDxNB` (READY).
 - Confirmed Binta's production IP and UAT sign-off in the authenticated Bridge console. Allocated exactly five live credits at the owner's request; the refreshed console showed `Live 5` and UAT balance four.
 - No production key, live bureau call, positive client-certificate test, or go-live approval occurred. See `docs/tasks/binta-production-readiness.md` for open gates.
+
+## 2026-12-16 Score state dropdown
+- Replaced the Score credit-profile State text field with a required dropdown using the existing 36-state/UT directory. Submitted values remain state names.
+- Reused desktop and mobile field sizing/focus styles for the select; no unrelated screens changed.

@@ -119,13 +119,13 @@ export function generateFinancialAnalysisHtml(input: FinancialReportPdfInput) {
   const overdueBalance = number(accountSummary.overdueBalance) || accounts.reduce((total, account) => total + number(account.amountOverdue), 0);
   const limit = accounts.reduce((total, account) => total + number(account.creditLimit), 0);
   const utilization = limit > 0 ? Math.round((outstanding / limit) * 100) : 0;
-  const noHit = hasNoHit(input.rawJson) || (!accounts.length && !score);
+  const noHit = hasNoHit(input.rawJson) || (!accounts.length && score <= 0);
   const fullName = text(name.name, input.fallbackName || 'CreditTrust customer');
   const address = addresses[0] || {};
   const currentDate = input.createdAt ? date(input.createdAt) : date(new Date().toISOString());
   const paymentSignals = accounts.map((account) => text(account.paymentHistory, '')).join('').replace(/X/g, '');
   const delayedMarkers = (paymentSignals.match(/[1-9]/g) || []).length;
-  const scoreBand = score >= 750 ? 'Strong' : score >= 700 ? 'Healthy' : score >= 650 ? 'Developing' : score ? 'Needs attention' : 'Limited history';
+  const scoreBand = score >= 750 ? 'Strong' : score >= 700 ? 'Healthy' : score >= 650 ? 'Developing' : score >= 300 ? 'Needs attention' : 'Not available';
   const priority = overdueBalance > 0 ? 'Resolve overdue balances first.' : utilization > 40 ? 'Reduce revolving utilisation before a new application.' : number(inquirySummary.inquiryPast30Days) > 2 ? 'Pause fresh credit applications briefly.' : 'Maintain timely payments and current balances.';
   const activeAccounts = accounts.filter((account) => number(account.currentBalance) > 0).length;
   const profileAddress = [address.line1, address.line2, address.line3, address.pinCode].filter(Boolean).map(html).join(', ') || 'Address not available in the response';

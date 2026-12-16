@@ -9,6 +9,7 @@ export function middleware(request: NextRequest) {
   const isApiConsoleHost = hostname === 'api.credittrust.in';
   const isApiHubHost = hostname === 'hub.credittrust.in';
   const isApiClientPortalHost = hostname === 'client.credittrust.in';
+  const isScoreHost = hostname === 'score.credittrust.in';
   const isAdminHost = hostname === 'admin.credittrust.in';
   const isPartnerHost = hostname === 'partnerportal.credittrust.in';
   const isCrmHost = hostname === 'crm.credittrust.in';
@@ -76,6 +77,10 @@ export function middleware(request: NextRequest) {
 
   if (isApiClientPortalHost && !isAsset && !isApiRoute) {
     return NextResponse.rewrite(new URL('/api-client-portal', request.url));
+  }
+
+  if (isScoreHost && normalizedPathname === '/') {
+    return NextResponse.rewrite(withSearch('/score', request.url));
   }
 
   if (isAdminHost && normalizedPathname === '/') {

@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import AdminLayout from '@/components/AdminLayout';
 import { createClient } from '@/lib/supabase/client';
+import { authFetch } from '@/lib/supabase/auth-fetch';
 import { Search, RefreshCw, IndianRupee, TrendingUp, CreditCard, User, FileText, Filter, X, UsersRound, ShieldCheck } from 'lucide-react';
 
 interface Payment {
@@ -97,7 +98,7 @@ export default function AdminPaymentsPage() {
     try {
       const [partnerRes, b2cRes] = await Promise.all([
         fetch('/api/admin-payments-list'),
-        fetch('/api/admin-b2c-payments'),
+        authFetch('/api/admin-b2c-payments'),
       ]);
       const json = await partnerRes.json();
       const b2cJson = await b2cRes.json();

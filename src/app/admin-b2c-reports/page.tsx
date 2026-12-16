@@ -6,6 +6,7 @@ import { authFetch, downloadAuthenticatedFile } from '@/lib/supabase/auth-fetch'
 import { Search, RefreshCw, Eye, X, IndianRupee, Users, FileText, AlertCircle, Download } from 'lucide-react';
 
 interface B2CReport {
+  source?: 'b2c' | 'score';
   id: string;
   first_name: string | null;
   middle_name: string | null;
@@ -46,36 +47,37 @@ function statusBadge(status: string) {
   return 'bg-slate-50 text-slate-700 border-slate-200';
 }
 
-function isPaidStatus(status: string) {
-  return [
-    'payment_verified',
-    'prefill_review',
-    'report_generating',
-    'report_generated',
-  ].includes(status);
-}
-
 export default function AdminB2CReportsPage() {
   const [reports, setReports] = useState<B2CReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selected, setSelected] = useState<B2CReport | null>(null);
+  const [revenue, setRevenue] = useState(0);
 
   const downloadPdf = (report: B2CReport) => {
     const filename = `${report.full_name || 'b2c-report'}-${report.report_id || report.id}`
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-') + '.pdf';
-    downloadAuthenticatedFile(`/api/bureau-report-pdf?source=b2c_report_requests&id=${encodeURIComponent(report.id)}`, filename)
+    const endpoint = report.source === 'score'
+      ? `/api/admin-score-report-pdf?id=${encodeURIComponent(report.id)}`
+      : `/api/bureau-report-pdf?source=b2c_report_requests&id=${encodeURIComponent(report.id)}`;
+    downloadAuthenticatedFile(endpoint, filename)
       .catch((error) => alert(error.message));
   };
 
   async function fetchReports() {
     setLoading(true);
     try {
-      const res = await authFetch('/api/admin-b2c-reports');
+      const [res, paymentsResponse] = await Promise.all([
+        authFetch('/api/admin-b2c-reports'), authFetch('/api/admin-b2c-payments'),
+      ]);
       const json = await res.json();
+      const paymentsJson = await paymentsResponse.json();
       setReports((json.reports as B2CReport[]) ?? []);
+      setRevenue((paymentsJson.payments || []).filter((payment: { status: string }) =>
+        ['success', 'paid', 'captured'].includes(String(payment.status).toLowerCase()))
+        .reduce((sum: number, payment: { amount: number }) => sum + Number(payment.amount || 0), 0));
     } catch (error) {
       console.error('[AdminB2CReports] fetch error:', error);
       setReports([]);
@@ -104,9 +106,7 @@ export default function AdminB2CReportsPage() {
     });
   }, [reports, search, statusFilter]);
 
-  const paidCount = reports.filter((r) => isPaidStatus(r.status)).length;
   const generatedCount = reports.filter((r) => r.status === 'report_generated').length;
-  const revenue = paidCount * 199;
 
   return (
     <AdminLayout title="B2C Reports">
@@ -177,7 +177,7 @@ export default function AdminB2CReportsPage() {
                     <tr key={row.id} className="border-b border-slate-50 hover:bg-slate-50/70">
                       <td className="px-4 py-3">
                         <p className="font-medium text-slate-800">{row.full_name || '-'}</p>
-                        <p className="text-xs text-slate-400">{row.email || '-'}</p>
+                        <p className="text-xs text-slate-400">{row.source === 'score' ? 'Score portal' : row.email || '-'}</p>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs text-slate-700">{row.mobile}</td>
                       <td className="px-4 py-3 font-mono text-xs text-slate-700">{row.pan || '-'}</td>

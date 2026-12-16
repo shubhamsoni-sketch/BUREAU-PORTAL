@@ -65,6 +65,7 @@ function shouldSkipAuthRedirect(input: RequestInfo | URL) {
     currentPathname === '/terms-and-conditions' ||
     currentPathname === '/refund-policy' ||
     currentPathname === '/usage-policy' ||
+    (currentPathname === '/score' || currentPathname.startsWith('/score/')) ||
     currentPathname.startsWith('/personal-loan/') ||
     currentPathname.startsWith('/home/loan-hero-preview')
   ) {

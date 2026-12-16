@@ -38,7 +38,7 @@ export async function renderBureauReportPdf(input: BureauReportInput): Promise<B
   return renderHtmlPdf(html, { scale: 0.94 });
 }
 
-export async function renderHtmlPdf(html: string, options?: { scale?: number; format?: 'letter' | 'A4' }): Promise<Buffer> {
+export async function renderHtmlPdf(html: string, options?: { scale?: number; format?: 'letter' | 'A4'; fullBleed?: boolean }): Promise<Buffer> {
   const puppeteer = await import('puppeteer-core');
   const browserRuntime = await getBrowserRuntime();
 
@@ -57,7 +57,7 @@ export async function renderHtmlPdf(html: string, options?: { scale?: number; fo
       format: options?.format || 'letter',
       printBackground: true,
       displayHeaderFooter: false,
-      margin: {
+      margin: options?.fullBleed ? { top: 0, right: 0, bottom: 0, left: 0 } : {
         top: '0.18in',
         right: '0.25in',
         bottom: '0.18in',

@@ -22,6 +22,7 @@ const navGroups = [
       { label: 'Partners', href: '/admin-partners', icon: Users },
       { label: 'Customer Master', href: '/admin-customer-master', icon: BookUser },
       { label: 'B2C Reports', href: '/admin-b2c-reports', icon: UserRoundCheck },
+      { label: 'Score Pricing', href: '/admin-score-settings', icon: CreditCard },
     ],
   },
   {

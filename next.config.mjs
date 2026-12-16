@@ -7,6 +7,8 @@ const nextConfig = {
   serverExternalPackages: ['@sparticuz/chromium', 'pdfkit'],
   outputFileTracingIncludes: {
     '/api/bureau-report-pdf': ['./node_modules/@sparticuz/chromium/bin/**/*'],
+    '/api/score/download': ['./node_modules/@sparticuz/chromium/bin/**/*', './public/assets/brand-preview/credittrust-loop-gradient-concept.png'],
+    '/api/admin-score-report-pdf': ['./node_modules/@sparticuz/chromium/bin/**/*', './public/assets/brand-preview/credittrust-loop-gradient-concept.png'],
   },
 
   typescript: {
