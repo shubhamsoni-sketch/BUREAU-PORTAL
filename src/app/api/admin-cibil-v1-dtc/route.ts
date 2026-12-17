@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
   }
 
   const form = new FormData();
-  form.set('request', 'request_crv1');
+  form.set('request', 'request_crv1_pdf');
   form.set('server_data', '');
   form.set('payload', JSON.stringify(payload));
   form.set('api_public_key', publicKey);
@@ -55,6 +55,13 @@ export async function POST(request: NextRequest) {
       cache: 'no-store',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    if (response.ok && response.headers.get('content-type')?.includes('application/pdf')) {
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (new TextDecoder().decode(bytes.slice(0, 5)) !== '%PDF-') {
+        return NextResponse.json({ success: false, error: 'Provider returned an invalid PDF. Check status before retrying.' }, { status: 502 });
+      }
+      return new NextResponse(bytes, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="cibil-v1-dtc.pdf"', 'Cache-Control': 'private, no-store' } });
+    }
     const raw = await response.text();
     let data: Record<string, unknown>;
     try {
