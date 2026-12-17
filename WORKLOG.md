@@ -1147,3 +1147,4 @@ Verification:
 - Tests: 13 route checks and security checks passed with no external requests. Synthetic 0/41/90-account PDF render tests preserve every row without note/footer overlap, including long lender names.
 - Final build and type-check passed. Removed the extra dashboard score-band caption as requested; logout endpoint and no-auto-redirect checks passed.
 - 2026-12-16: Score-only favicon uses the exact existing purple/gold CreditTrust logo mark in a square SVG viewport; unrelated portal icons unchanged. Type-check passed.
+- 2026-12-17: Paginate repayment-history cards using rendered height, preserve all buckets and account anchors, split oversized histories with continuation headings. Synthetic 0/41/90 accounts with 36 history buckets each passed overflow and preservation checks; rendered output inspected.

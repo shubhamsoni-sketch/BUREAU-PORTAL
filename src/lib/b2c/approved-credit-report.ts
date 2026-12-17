@@ -237,6 +237,38 @@ for (const original of Array.from(document.querySelectorAll('.account-table'))) 
     table = nextTable;
   }
 }
+// History height includes wrapped headings, month labels, padding and all bucket rows.
+for (const original of Array.from(document.querySelectorAll('.page')).filter(page => page.querySelector('.history-card'))) {
+  let page = original;
+  while (true) {
+    const cards = Array.from(page.querySelectorAll('.history-card'));
+    const limit = page.querySelector('.content').getBoundingClientRect().bottom - 16;
+    const overflow = cards.findIndex(card => card.getBoundingClientRect().bottom > limit);
+    if (overflow < 0) break;
+    const next = page.cloneNode(true);
+    next.querySelectorAll('.history-card').forEach(card => card.remove());
+    page.after(next);
+    const target = next.querySelector('.content');
+    if (overflow === 0) {
+      const card = cards[0];
+      const buckets = Array.from(card.querySelectorAll('.bucket'));
+      const cut = buckets.findIndex(bucket => bucket.getBoundingClientRect().bottom > limit - 16);
+      if (cut <= 0) throw new Error('Repayment history heading cannot fit on a report page.');
+      const continuation = card.cloneNode(true);
+      continuation.removeAttribute('id');
+      continuation.querySelector('.buckets').replaceChildren();
+      continuation.querySelector('header span').append(' (continued)');
+      buckets.slice(cut).forEach(bucket => continuation.querySelector('.buckets').appendChild(bucket));
+      target.appendChild(continuation);
+      cards.slice(1).forEach(card => target.appendChild(card));
+    } else cards.slice(overflow).forEach(card => target.appendChild(card));
+    page = next;
+  }
+}
+const historySheets = Array.from(document.querySelectorAll('.page')).filter(page => page.querySelector('.history-card'));
+historySheets.forEach((page, index) => {
+  page.querySelector('.content > .sub').textContent = 'All source buckets for accounts on this page (' + (index + 1) + ' of ' + historySheets.length + '). Newest month first.';
+});
 const accountTables = Array.from(document.querySelectorAll('.account-table'));
 accountTables.forEach((table, index) => {
   const label = table.previousElementSibling;
