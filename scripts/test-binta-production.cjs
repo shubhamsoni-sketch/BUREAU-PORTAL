@@ -76,6 +76,26 @@ assert.equal(result.tradelines[0].payment_history.length, 2);
 assert.deepEqual(result.tradelines[0].payment_history.map((item) => item.month), ['2026-09', '2026-08']);
 assert.equal(result.enquiries.length, 1);
 assert.equal(result.tradelines[0].account_status, null);
+for (const [history, overdue, sourceCount] of [
+  ['030000', 500, null],
+  ['000000', 0, 0],
+  ['XXX030', undefined, undefined],
+  ['000030', 500, 2],
+]) {
+  const delinquencySource = structuredClone(sourceResponse);
+  const sourceAccount = delinquencySource.data.raw.consumerCreditData[0].accounts[0];
+  sourceAccount.paymentHistory = history;
+  sourceAccount.amountOverdue = overdue;
+  delinquencySource.data.raw.consumerSummaryData.accountSummary.delinquentAccounts = sourceCount;
+  const mapped = normalizeBintaProductionResponse({
+    requestId: 'TEST-DELINQUENCY', responseTimeMs: 1, requestBody, payload, sourceResponse: delinquencySource,
+  });
+  assert.equal(mapped.tradelines[0].dpd.delinquency_indicator, null);
+  assert.equal(mapped.tradelines[0].amount_overdue, overdue ?? null);
+  assert.equal(mapped.tradelines[0].payment_history.map((item) => item.dpd).join(''), history);
+  assert.equal(mapped.tradelines[0].dpd.bucket, history.slice(0, 3));
+  assert.equal(mapped.account_summary.delinquent_accounts, sourceCount ?? null);
+}
 for (const sourceStatus of [undefined, null, '', '  Active  ', 'Closed', 'Not disclosed', '07', 0]) {
   const statusSource = structuredClone(sourceResponse);
   const sourceAccount = statusSource.data.raw.consumerCreditData[0].accounts[0];

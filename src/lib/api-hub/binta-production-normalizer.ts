@@ -140,7 +140,6 @@ export function normalizeBintaProductionResponse(params: {
     const history = paymentHistory(account);
     const numericDpd = history.slice(0, 36).map((item) => /^\d{3}$/.test(item.dpd) ? Number(item.dpd) : null)
       .filter((item): item is number => item !== null);
-    const latestDpd = /^\d{3}$/.test(history[0]?.dpd || '') ? Number(history[0].dpd) : null;
     const overdue = amount(account.amountOverdue);
     const accountType = text(account.accountType);
     return {
@@ -164,7 +163,8 @@ export function normalizeBintaProductionResponse(params: {
       dpd: {
         max_days_last_36_months: numericDpd.length ? Math.max(...numericDpd) : null,
         bucket: history[0]?.dpd || null,
-        delinquency_indicator: latestDpd === null && overdue === null ? null : (latestDpd !== null && latestDpd > 0) || (overdue !== null && overdue > 0),
+        // No verified source indicator is mapped; do not infer one from DPD or overdue.
+        delinquency_indicator: null,
       },
       payment_history: history,
     };

@@ -1156,3 +1156,11 @@ Verification:
 - Preserve date_closed independently. Summary, delinquency, score and other mappings are unchanged.
 - Regression suite covers absent, null, empty, whitespace-bearing, explicit and numeric statuses with a closure date; Binta contract/redaction/mTLS tests pass.
 - No live bureau pull or historical response rewrite performed.
+
+## Binta delinquency indicator source-only correction (local, not deployed)
+
+- Removed derived account-level delinquency boolean based on latest DPD or overdue amount. No verified upstream account-level indicator is currently mapped, so retain the response key with null rather than infer true/false or guess a source field name.
+- Preserve source-summary delinquentAccounts mapping and individual overdue amounts/payment-history tokens. Summary count is not copied to account-level status.
+- Regression cases cover positive DPD/overdue, zero values, unavailable values and supplied summary counts. Binta regression suite and targeted TypeScript check passed. No live bureau request; no production release in this step.
+
+- Release approved by owner: deploy this scoped correction from main. Other normalization rules remain unchanged; client clarification will describe the current source-only delinquency behavior.
