@@ -187,14 +187,9 @@ export function generateApprovedCreditReportHtml(input: ApprovedReportInput): st
   } else {
     const accountPages = [accounts];
     const enquiryPages = Array.from({ length: Math.max(1, Math.ceil(enquiries.length / 18)) }, (_, i) => enquiries.slice(i * 18, (i + 1) * 18));
-    const historyPages: Array<Array<{ account: Row; index: number }>> = [];
-    let group: Array<{ account: Row; index: number }> = [], remaining = 555;
-    accounts.forEach((account, index) => {
-      const height = 40 + Math.max(1, Math.ceil(history(account).length / 12)) * 25;
-      if (group.length && height > remaining) { historyPages.push(group); group = []; remaining = 555; }
-      group.push({ account, index }); remaining -= height;
-    });
-    if (group.length) historyPages.push(group);
+    // Keep one ordered stream: the rendered-height paginator below creates pages.
+    // Estimated pre-grouping leaves orphan pages when a group overflows in the browser.
+    const historyPages = accounts.length ? [accounts.map((account, index) => ({ account, index }))] : [];
     const recentStart = reportDate ? monthKey(reportDate) - 12 : null;
     const dpd = accounts.flatMap((account, index) => history(account).filter((entry) => entry.key !== null && /^\d{3}$/.test(entry.code) && entry.code !== '000').map((entry) => ({ ...entry, index })));
     const recentDpd = dpd.filter((entry) => recentStart !== null && entry.key! >= recentStart && entry.key! < monthKey(reportDate!));

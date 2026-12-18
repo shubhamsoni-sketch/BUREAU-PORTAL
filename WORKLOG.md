@@ -1,5 +1,13 @@
 # Worklog
 
+## Report repayment-history page utilization (local, not deployed)
+
+- Reviewed owner-supplied CTREPORT.pdf: repayment-history continuation pages frequently held only one account despite ample space.
+- Removed estimated pre-grouping before measured browser pagination. One ordered stream now flows through the existing rendered-height paginator, preserving footer clearance, bucket splitting, IDs and page numbering.
+- Added scripts/test-approved-report-pagination.cjs: synthetic empty, single, oversized-history, 42-account and 100-account cases; checks source bucket/ID preservation, overflow and avoidable inter-page gaps.
+- In the 42-account fixture, history pages decreased from 15 to 10, preserving 927 buckets; the 100-account fixture decreased from 37 to 25, preserving 2250 buckets. Visually reviewed a generated history sheet.
+- No live bureau requests, production deployment or modification of the customer's original PDF. Actual report regeneration requires its saved source JSON. Full application build not run for this scoped layout change.
+
 Keep this file updated for meaningful changes. Add newest entries at the top.
 
 ## 2026-12-16 - Score production release preparation
@@ -1164,3 +1172,5 @@ Verification:
 - Regression cases cover positive DPD/overdue, zero values, unavailable values and supplied summary counts. Binta regression suite and targeted TypeScript check passed. No live bureau request; no production release in this step.
 
 - Release approved by owner: deploy this scoped correction from main. Other normalization rules remain unchanged; client clarification will describe the current source-only delinquency behavior.
+
+- Owner approved production release of the scoped pagination fix. Regression rerun passed for 0, 1, 2 (oversized history), 42 and 100 accounts; source buckets and account IDs preserved, no overflow or avoidable gaps. Release from synchronized main only.
