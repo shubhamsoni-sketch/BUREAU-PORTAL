@@ -1174,3 +1174,9 @@ Verification:
 - Release approved by owner: deploy this scoped correction from main. Other normalization rules remain unchanged; client clarification will describe the current source-only delinquency behavior.
 
 - Owner approved production release of the scoped pagination fix. Regression rerun passed for 0, 1, 2 (oversized history), 42 and 100 accounts; source buckets and account IDs preserved, no overflow or avoidable gaps. Release from synchronized main only.
+
+## 2026-12-18 - Admin DTC PDF and Customer Master history
+- Corrected success detection for the observed request_crv1_pdf response envelope.
+- Added admin-only persisted request history, private PDF archive and authenticated downloads, with pre-call audit insertion and unknown timeout handling.
+- Added Customer Master DTC tab with search/date filters, pagination, JSON/details and PDF downloads; existing bureau/Binta/customer report paths untouched.
+- Verified build, then type-check, plus synthetic provider/archive/auth/error tests. Database migration and RLS verified; no extra billable live pull used for tests.

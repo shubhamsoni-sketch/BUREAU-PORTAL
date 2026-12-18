@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import DtcHistory from './DtcHistory';
 import AdminLayout from '@/components/AdminLayout';
 import { authFetch, downloadAuthenticatedFile } from '@/lib/supabase/auth-fetch';
 import {
@@ -27,7 +28,7 @@ interface AdminBureauPull extends BureauPull {
   partner_code: string | null;
 }
 
-type TabType = 'consumer' | 'api' | 'commercial' | 'failed' | 'b2c';
+type TabType = 'consumer' | 'api' | 'commercial' | 'failed' | 'b2c' | 'dtc';
 
 interface B2CReportRequest {
   id: string;
@@ -179,6 +180,7 @@ function exportB2CCSV(rows: B2CReportRequest[], dateFrom: string, dateTo: string
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function AdminCustomerMasterPage() {
   const [activeTab, setActiveTab] = useState<TabType>('consumer');
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('tab') === 'dtc') setActiveTab('dtc'); }, []);
   const [allData, setAllData] = useState<AdminBureauPull[]>([]);
   const [b2cData, setB2cData] = useState<B2CReportRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -294,6 +296,7 @@ export default function AdminCustomerMasterPage() {
     commercial: commercialCount,
     failed: failedCount,
     b2c: b2cCount,
+    dtc: 0,
   };
 
   const tabs: { key: TabType; label: string }[] = [
@@ -302,6 +305,7 @@ export default function AdminCustomerMasterPage() {
     { key: 'commercial', label: 'Commercial' },
     { key: 'failed', label: 'Failed Pulls' },
     { key: 'b2c', label: 'B2C' },
+    { key: 'dtc', label: 'CIBIL V1 DTC' },
   ];
 
   const toggleCol = (key: ColumnKey) => {
@@ -389,7 +393,7 @@ export default function AdminCustomerMasterPage() {
         <div className="mb-4">
           <h1 className="text-lg font-semibold text-slate-800">Customer Master</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Partner reports and B2C customer financial health records - {allData.length + b2cData.length} total records
+            Partner, API, B2C and admin CIBIL V1 DTC report history
           </p>
         </div>
 
@@ -409,12 +413,13 @@ export default function AdminCustomerMasterPage() {
                 activeTab === tab.key
                   ? tab.key === 'failed' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-700' :'bg-slate-100 text-slate-500'
               }`}>
-                {tabCounts[tab.key]}
+                {tab.key === 'dtc' ? 'History' : tabCounts[tab.key]}
               </span>
             </button>
           ))}
         </div>
 
+        {activeTab === 'dtc' ? <DtcHistory /> : <>
         {/* Toolbar */}
         <div className="flex items-center gap-2 mb-4 flex-wrap">
           {/* Search */}
@@ -709,6 +714,7 @@ export default function AdminCustomerMasterPage() {
             </div>
           )}
         </div>
+        </>}
       </div>
 
       {/* Bureau Report Detail Modal */}

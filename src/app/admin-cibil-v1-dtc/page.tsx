@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import AdminLayout from '@/components/AdminLayout';
-import { authFetch } from '@/lib/supabase/auth-fetch';
+import { authFetch, downloadAuthenticatedFile } from '@/lib/supabase/auth-fetch';
 
 type ApiResult = {
   success: boolean;
@@ -10,6 +10,10 @@ type ApiResult = {
   businessStatus?: string | null;
   error?: string | null;
   result?: Record<string, unknown>;
+  historyId?: string;
+  pdfAvailable?: boolean;
+  providerPdfUrl?: string | null;
+  warning?: string | null;
 };
 
 const emptyForm = { cust_fname: '', cust_mname: '', cust_lname: '', cust_pan: '', cust_phone: '' };
@@ -32,8 +36,8 @@ export default function AdminCibilV1DtcPage() {
       const response = await authFetch('/api/admin-cibil-v1-dtc', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-        timeoutMs: 45_000,
+        body: JSON.stringify({ ...form, consentConfirmed, requestId: crypto.randomUUID() }),
+        timeoutMs: 65_000,
       });
       if (response.ok && response.headers.get('content-type')?.includes('application/pdf')) {
         setPdfUrl(URL.createObjectURL(await response.blob()));
@@ -42,24 +46,7 @@ export default function AdminCibilV1DtcPage() {
       }
       const data = await response.json();
       setResult(data);
-      const queue: unknown[] = [data.result];
-      while (queue.length) {
-        const item = queue.shift();
-        if (!item || typeof item !== 'object') continue;
-        for (const [key, value] of Object.entries(item)) {
-          if (value && typeof value === 'object') queue.push(value);
-          if (typeof value !== 'string') continue;
-          if (/pdf|report.*url|download.*url/i.test(key) && /^https:\/\//i.test(value)) {
-            setPdfUrl(value); return;
-          }
-          const encoded = value.replace(/^data:application\/pdf;base64,/, '').replace(/\s/g, '');
-          if (encoded.startsWith('JVBERi0')) {
-            try { const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
-              setPdfUrl(URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))); return;
-            } catch { /* Preserve JSON when a provider PDF field is malformed. */ }
-          }
-        }
-      }
+      if (data.providerPdfUrl) setPdfUrl(data.providerPdfUrl);
     } catch {
       setResult({ success: false, error: 'Request failed. It may still have reached the provider; check status before retrying.' });
     } finally {
@@ -85,6 +72,7 @@ export default function AdminCibilV1DtcPage() {
           <h1 className="mt-1 text-3xl font-bold text-slate-950">CIBIL V1 DTC</h1>
           <p className="mt-2 text-sm text-slate-600">Manual report pull via Optim. Existing CIBIL integration and partner APIs are unchanged.</p>
         </div>
+        <a href="/admin-customer-master?tab=dtc" className="inline-block text-sm font-semibold text-blue-600">View saved DTC reports in Customer Master</a>
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-slate-900">Customer details</h2>
@@ -120,7 +108,10 @@ export default function AdminCibilV1DtcPage() {
               <h2 className="text-lg font-semibold text-slate-900">Provider response</h2>
               {result?.result && <button type="button" onClick={download} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">Download JSON</button>}
             </div>
-            {pdfUrl && <a href={pdfUrl} target="_blank" rel="noopener noreferrer" download="cibil-v1-dtc.pdf" className="mt-4 inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Download provider PDF</a>}
+            {!result?.pdfAvailable && pdfUrl && <a href={pdfUrl} target="_blank" rel="noopener noreferrer" download="cibil-v1-dtc.pdf" className="mt-4 inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Download provider PDF</a>}
+            {result?.pdfAvailable && result.historyId && <button className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white" onClick={() => downloadAuthenticatedFile('/api/admin-cibil-v1-dtc/history?id=' + result.historyId + '&format=pdf', 'cibil-v1-dtc.pdf').catch(e => alert(e.message))}>Download provider PDF</button>}
+            {result?.historyId && <p className="mt-3 text-xs text-slate-500">History reference: {result.historyId}</p>}
+            {result?.warning && <p role="alert" className="mt-3 text-sm text-amber-800">{result.warning}</p>}
             {result?.success && !result.result && pdfUrl && <p className="mt-3 text-sm text-slate-500">Provider returned a PDF directly; no report JSON was included.</p>}
             {!result && <p className="mt-5 text-sm text-slate-500">No request in this session.</p>}
             {result && <>
