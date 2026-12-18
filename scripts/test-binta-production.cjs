@@ -75,6 +75,20 @@ assert.equal(result.tradelines.at(-1).sequence, 55);
 assert.equal(result.tradelines[0].payment_history.length, 2);
 assert.deepEqual(result.tradelines[0].payment_history.map((item) => item.month), ['2026-09', '2026-08']);
 assert.equal(result.enquiries.length, 1);
+assert.equal(result.tradelines[0].account_status, null);
+for (const sourceStatus of [undefined, null, '', '  Active  ', 'Closed', 'Not disclosed', '07', 0]) {
+  const statusSource = structuredClone(sourceResponse);
+  const sourceAccount = statusSource.data.raw.consumerCreditData[0].accounts[0];
+  sourceAccount.accountStatus = sourceStatus;
+  sourceAccount.dateClosed = '01072023';
+  const statusResult = normalizeBintaProductionResponse({
+    requestId: 'TEST-STATUS', responseTimeMs: 1, requestBody, payload, sourceResponse: statusSource,
+  });
+  assert.equal(statusResult.tradelines[0].account_status, sourceStatus ?? null);
+  assert.equal(statusResult.tradelines[0].date_closed, '2023-07-01');
+  assert.deepEqual(statusResult.account_summary, result.account_summary);
+  assert.deepEqual(statusResult.tradelines[0].dpd, result.tradelines[0].dpd);
+}
 assert.equal(result.input.identity.gender, 'male');
 assert.equal(result.input.identity.pan_masked, 'ABCDE****F');
 assert.equal(result.contacts.mobiles[0].mobile_masked, '98******99');

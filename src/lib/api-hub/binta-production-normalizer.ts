@@ -150,7 +150,8 @@ export function normalizeBintaProductionResponse(params: {
         : ['01', '02', '03', '05', '06', '07', '08', '13', '17', '32', '50', '51', '61'].includes(accountType)
           ? 'installment_or_term_credit' : 'not_disclosed',
       ownership: directoryValue('ownership_indicator', account.ownershipIndicator) || text(account.ownershipIndicator) || null,
-      account_status: text(account.accountStatus) || (date(account.dateClosed) ? 'Closed' : 'Not disclosed'),
+      // Preserve the source status; closure dates do not supply a missing status.
+      account_status: account.accountStatus ?? null,
       date_opened: date(account.dateOpened),
       date_closed: date(account.dateClosed),
       last_payment_date: date(account.lastPaymentDate),

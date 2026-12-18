@@ -1149,3 +1149,10 @@ Verification:
 - 2026-12-16: Score-only favicon uses the exact existing purple/gold CreditTrust logo mark in a square SVG viewport; unrelated portal icons unchanged. Type-check passed.
 - 2026-12-17: Paginate repayment-history cards using rendered height, preserve all buckets and account anchors, split oversized histories with continuation headings. Synthetic 0/41/90 accounts with 36 history buckets each passed overflow and preservation checks; rendered output inspected.
 - 2026-12-17: Admin-only CIBIL V1 DTC now requests request_crv1_pdf per provider instruction. Handle validated direct PDF and JSON PDF URL/base64; preserve JSON output. Score provider and PDF unchanged. Type-check passed; no live bureau call made.
+
+## 2026-12-18 Binta source account-status passthrough
+
+- Return the source accountStatus unchanged, or null when absent/null. Do not synthesize Not disclosed or infer Closed from dateClosed.
+- Preserve date_closed independently. Summary, delinquency, score and other mappings are unchanged.
+- Regression suite covers absent, null, empty, whitespace-bearing, explicit and numeric statuses with a closure date; Binta contract/redaction/mTLS tests pass.
+- No live bureau pull or historical response rewrite performed.
